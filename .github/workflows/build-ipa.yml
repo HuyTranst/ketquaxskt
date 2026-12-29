@@ -59,7 +59,14 @@ jobs:
       - name: Package IPA into Build/KETQUAXSKTPro.ipa
         run: |
           mkdir -p Build/Payload
-          cp -R Build/archive/KETQUAXSKTPro.xcarchive/Products/Applications/KETQUAXSKTPro.app Build/Payload/
+          APP_PATH=$(find Build/archive -name "*.app" -type d | head -n 1)
+          echo "Found APP_PATH=$APP_PATH"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: .app not found inside archive"
+            find Build/archive -maxdepth 4
+            exit 1
+          fi
+          cp -R "$APP_PATH" Build/Payload/KETQUAXSKTPro.app
           cd Build
           zip -r -y KETQUAXSKTPro.ipa Payload
           rm -rf Payload archive
