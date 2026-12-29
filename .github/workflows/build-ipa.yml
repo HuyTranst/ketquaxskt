@@ -1,0 +1,85 @@
+name: Build KETQUAXSKT PRO IPA (TrollStore)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    name: Test & Build Unsigned IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || true
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Run Unit Tests (OCR & Lottery Matcher)
+        run: |
+          mkdir -p Build
+          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone 16[^0-9]|iPhone 15[^0-9]" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          echo "Using Simulator ID: $SIM_ID"
+          xcodebuild test \
+            -project KETQUAXSKTPro.xcodeproj \
+            -scheme KETQUAXSKTPro \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee Build/test.log
+
+      - name: Archive Release App (Unsigned for TrollStore)
+        run: |
+          mkdir -p Build/archive
+          xcodebuild archive \
+            -project KETQUAXSKTPro.xcodeproj \
+            -scheme KETQUAXSKTPro \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath Build/archive/KETQUAXSKTPro.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            | tee Build/build.log
+
+      - name: Package IPA into Build/KETQUAXSKTPro.ipa
+        run: |
+          mkdir -p Build/Payload
+          cp -R Build/archive/KETQUAXSKTPro.xcarchive/Products/Applications/KETQUAXSKTPro.app Build/Payload/
+          cd Build
+          zip -r -y KETQUAXSKTPro.ipa Payload
+          rm -rf Payload archive
+          ls -lh KETQUAXSKTPro.ipa build.log test.log
+
+      - name: Upload IPA & Logs as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KETQUAXSKTPro-IPA
+          path: |
+            Build/KETQUAXSKTPro.ipa
+            Build/build.log
+            Build/test.log
+
+      - name: Commit Build Output to Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f Build/KETQUAXSKTPro.ipa Build/build.log Build/test.log
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(build): xuất KETQUAXSKTPro.ipa và build log [skip ci]"
+            git push
+          fi
