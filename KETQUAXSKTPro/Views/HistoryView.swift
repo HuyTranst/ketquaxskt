@@ -70,11 +70,20 @@ struct HistoryView: View {
             .background(AppTheme.surfaceBackground)
 
             if filtered.isEmpty {
-                ContentUnavailableView(
-                    "Chưa có lịch sử phù hợp",
-                    systemImage: "doc.text.magnifyingglass",
-                    description: Text("Các vé số bạn đã quét và dò sẽ được tự động lưu tại đây.")
-                )
+                VStack(spacing: 12) {
+                    Spacer()
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.secondary)
+                    Text("Chưa có lịch sử phù hợp")
+                        .font(.headline)
+                    Text("Các vé số bạn đã quét và dò sẽ được tự động lưu tại đây.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Spacer()
+                }
+                .padding(32)
             } else {
                 List {
                     ForEach(filtered) { rec in

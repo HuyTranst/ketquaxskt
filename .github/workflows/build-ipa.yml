@@ -63,9 +63,23 @@ jobs:
             exit 1
           fi
           cp -R "$APP_PATH" Build/Payload/KETQUAXSKTPro.app
+          cat << 'EOF' > Build/entitlements.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>application-identifier</key>
+              <string>com.huytranst.ketquaxskt</string>
+              <key>get-task-allow</key>
+              <false/>
+          </dict>
+          </plist>
+          EOF
+          codesign --force --sign - --entitlements Build/entitlements.plist --generate-entitlement-der --timestamp=none Build/Payload/KETQUAXSKTPro.app
+          codesign -dvv Build/Payload/KETQUAXSKTPro.app || true
           cd Build
           zip -r -y KETQUAXSKTPro.ipa Payload
-          rm -rf Payload DerivedData
+          rm -rf Payload DerivedData entitlements.plist
           ls -lh KETQUAXSKTPro.ipa build.log
 
       - name: Upload IPA & Build Log as Artifact

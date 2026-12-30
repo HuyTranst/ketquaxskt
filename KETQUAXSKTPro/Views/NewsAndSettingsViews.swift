@@ -58,19 +58,19 @@ struct NotificationSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             Form {
                 Section("Nhắc lịch mở thưởng hàng ngày") {
                     Toggle("Miền Nam (16:35)", isOn: $notificationManager.southReminderEnabled)
-                        .onChange(of: notificationManager.southReminderEnabled) { _, val in
+                        .onChange(of: notificationManager.southReminderEnabled) { val in
                             Task { await notificationManager.scheduleDailyDrawReminder(for: .south, enabled: val) }
                         }
                     Toggle("Miền Trung (17:35)", isOn: $notificationManager.centralReminderEnabled)
-                        .onChange(of: notificationManager.centralReminderEnabled) { _, val in
+                        .onChange(of: notificationManager.centralReminderEnabled) { val in
                             Task { await notificationManager.scheduleDailyDrawReminder(for: .central, enabled: val) }
                         }
                     Toggle("Miền Bắc (18:35)", isOn: $notificationManager.northReminderEnabled)
-                        .onChange(of: notificationManager.northReminderEnabled) { _, val in
+                        .onChange(of: notificationManager.northReminderEnabled) { val in
                             Task { await notificationManager.scheduleDailyDrawReminder(for: .north, enabled: val) }
                         }
                 }
@@ -96,7 +96,7 @@ struct AppSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             Form {
                 Section("Chế độ quét") {
                     Toggle("Chế độ quét nhanh (tự dò khi tin cậy ≥ 85%)", isOn: $viewModel.quickScanMode)
@@ -115,14 +115,14 @@ struct AppSettingsSheet: View {
                 }
 
                 Section("Nguồn dữ liệu đối chiếu") {
-                    LabeledContent("Nguồn 1", value: "https://www.kqxs.vn")
-                    LabeledContent("Nguồn 2", value: "https://www.minhngoc.net.vn")
+                    HStack { Text("Nguồn 1"); Spacer(); Text("https://www.kqxs.vn").foregroundStyle(.secondary) }
+                    HStack { Text("Nguồn 2"); Spacer(); Text("https://www.minhngoc.net.vn").foregroundStyle(.secondary) }
                 }
 
                 Section("Thông tin ứng dụng") {
-                    LabeledContent("Tên ứng dụng", value: "KETQUAXSKT PRO")
-                    LabeledContent("Bundle ID", value: "com.huytranst.ketquaxskt")
-                    LabeledContent("Phiên bản", value: "1.0.0")
+                    HStack { Text("Tên ứng dụng"); Spacer(); Text("KETQUAXSKT PRO").foregroundStyle(.secondary) }
+                    HStack { Text("Bundle ID"); Spacer(); Text("com.huytranst.ketquaxskt").foregroundStyle(.secondary) }
+                    HStack { Text("Phiên bản"); Spacer(); Text("1.0.0").foregroundStyle(.secondary) }
                 }
             }
             .navigationTitle("Cài đặt")
@@ -141,7 +141,7 @@ struct QuickMenuSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             List {
                 Section("Danh sách các đài theo miền") {
                     ForEach(LotteryRegion.allCases) { region in

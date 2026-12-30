@@ -2,7 +2,7 @@ name: KETQUAXSKTPro
 options:
   bundleIdPrefix: com.huytranst
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "15.0"
   xcodeVersion: "16.0"
   defaultConfig: Release
 

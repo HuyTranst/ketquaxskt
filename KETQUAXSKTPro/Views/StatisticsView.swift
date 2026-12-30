@@ -28,15 +28,34 @@ struct StatisticsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Biểu đồ số vé theo đài")
                             .font(.headline)
-                        Chart(provinceStats.prefix(7)) { item in
-                            BarMark(
-                                x: .value("Đài", item.provinceName),
-                                y: .value("Số vé", item.totalScanned)
-                            )
-                            .foregroundStyle(AppTheme.lotteryRed.gradient)
-                            .cornerRadius(6)
+                        if #available(iOS 16.0, *) {
+                            Chart(provinceStats.prefix(7)) { item in
+                                BarMark(
+                                    x: .value("Đài", item.provinceName),
+                                    y: .value("Số vé", item.totalScanned)
+                                )
+                                .foregroundStyle(AppTheme.lotteryRed.gradient)
+                                .cornerRadius(6)
+                            }
+                            .frame(height: 190)
+                        } else {
+                            let maxVal = max(1, provinceStats.prefix(7).map(\.totalScanned).max() ?? 1)
+                            ForEach(provinceStats.prefix(7)) { item in
+                                HStack {
+                                    Text(item.provinceName)
+                                        .font(.caption)
+                                        .frame(width: 90, alignment: .leading)
+                                    GeometryReader { geo in
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .fill(AppTheme.lotteryRed)
+                                            .frame(width: max(8, geo.size.width * CGFloat(item.totalScanned) / CGFloat(maxVal)), height: 14)
+                                    }
+                                    .frame(height: 14)
+                                    Text("\(item.totalScanned)")
+                                        .font(.caption.bold())
+                                }
+                            }
                         }
-                        .frame(height: 190)
                     }
                     .premiumCard()
                 }

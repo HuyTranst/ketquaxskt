@@ -1,9 +1,8 @@
 import SwiftUI
-import PhotosUI
 
 struct HomeView: View {
     @ObservedObject var viewModel: AppViewModel
-    @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    @State private var showPhotoPicker = false
 
     var body: some View {
         ScrollView {
@@ -26,18 +25,10 @@ struct HomeView: View {
                 await viewModel.loadLatestHomeResults()
             }
         }
-        .onChange(of: selectedPhotoItems) { _, newItems in
-            guard !newItems.isEmpty else { return }
-            Task {
-                var images: [UIImage] = []
-                for item in newItems {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
-                        images.append(img)
-                    }
-                }
-                selectedPhotoItems = []
-                if !images.isEmpty {
+        .sheet(isPresented: $showPhotoPicker) {
+            PhotoLibraryPicker(selectionLimit: 10) { images in
+                guard !images.isEmpty else { return }
+                Task {
                     await viewModel.processImages(images)
                     viewModel.showScannerSheet = true
                 }
@@ -97,11 +88,9 @@ struct HomeView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
 
-                PhotosPicker(
-                    selection: $selectedPhotoItems,
-                    maxSelectionCount: 10,
-                    matching: .images
-                ) {
+                Button {
+                    showPhotoPicker = true
+                } label: {
                     Label("Chọn ảnh", systemImage: "photo.on.rectangle.angled")
                         .font(.subheadline.bold())
                         .frame(maxWidth: .infinity)

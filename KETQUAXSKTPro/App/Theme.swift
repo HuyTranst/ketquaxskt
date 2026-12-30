@@ -1,6 +1,7 @@
 import SwiftUI
 import SafariServices
 import UIKit
+import PhotosUI
 
 enum AppTheme {
     static let lotteryRed = Color(red: 211/255, green: 47/255, blue: 47/255)
@@ -89,9 +90,89 @@ struct ConfettiBurstView: View {
 enum ResultShareImageGenerator {
     static func renderImage(for report: TicketCheckReport) -> UIImage? {
         let card = ShareableResultSnapshotView(report: report)
-        let renderer = ImageRenderer(content: card)
-        renderer.scale = 3.0
-        return renderer.uiImage
+        if #available(iOS 16.0, *) {
+            let renderer = ImageRenderer(content: card)
+            renderer.scale = 3.0
+            return renderer.uiImage
+        } else {
+            let controller = UIHostingController(rootView: card)
+            let targetSize = controller.sizeThatFits(in: CGSize(width: 360, height: 600))
+            controller.view.bounds = CGRect(origin: .zero, size: targetSize)
+            controller.view.backgroundColor = .clear
+            let renderer = UIGraphicsImageRenderer(size: targetSize)
+            return renderer.image { _ in
+                controller.view.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
+            }
+        }
+    }
+}
+
+/// Navigation container tương thích iOS 15, 16, 17+
+struct CompatibleNavigationStack<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            NavigationStack(root: content)
+        } else {
+            NavigationView(content: content)
+                .navigationViewStyle(.stack)
+        }
+    }
+}
+
+/// Bộ chọn nhiều ảnh từ Thư viện / Zalo tương thích iOS 14.0+ (không bị giới hạn iOS 16+)
+struct PhotoLibraryPicker: UIViewControllerRepresentable {
+    var selectionLimit: Int = 10
+    let onImagesPicked: ([UIImage]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var config = PHPickerConfiguration(photoLibrary: .shared())
+        config.filter = .images
+        config.selectionLimit = selectionLimit
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let parent: PhotoLibraryPicker
+
+        init(parent: PhotoLibraryPicker) {
+            self.parent = parent
+        }
+
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            parent.dismiss()
+            guard !results.isEmpty else { return }
+
+            let group = DispatchGroup()
+            var loaded: [UIImage] = []
+            let lock = NSLock()
+
+            for res in results where res.itemProvider.canLoadObject(ofClass: UIImage.self) {
+                group.enter()
+                res.itemProvider.loadObject(ofClass: UIImage.self) { obj, _ in
+                    if let img = obj as? UIImage {
+                        lock.lock()
+                        loaded.append(img)
+                        lock.unlock()
+                    }
+                    group.leave()
+                }
+            }
+
+            group.notify(queue: .main) {
+                self.parent.onImagesPicked(loaded)
+            }
+        }
     }
 }
 

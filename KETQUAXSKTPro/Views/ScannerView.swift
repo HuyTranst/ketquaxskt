@@ -1,18 +1,17 @@
 import SwiftUI
 import AVFoundation
-import PhotosUI
 
 struct ScannerView: View {
     @ObservedObject var viewModel: AppViewModel
     @StateObject private var camera = CameraScanner()
     @Environment(\.dismiss) private var dismiss
 
-    @State private var photoPickerItems: [PhotosPickerItem] = []
+    @State private var showPhotoPicker = false
     @State private var batchMode: Bool = false
     @State private var ticketQuantity: Int = 1
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             Group {
                 if viewModel.isProcessingOCR {
                     processingView
@@ -47,18 +46,10 @@ struct ScannerView: View {
             .onDisappear {
                 camera.stopSession()
             }
-            .onChange(of: photoPickerItems) { _, items in
-                guard !items.isEmpty else { return }
-                Task {
-                    var imgs: [UIImage] = []
-                    for item in items {
-                        if let data = try? await item.loadTransferable(type: Data.self),
-                           let uiImg = UIImage(data: data) {
-                            imgs.append(uiImg)
-                        }
-                    }
-                    photoPickerItems = []
-                    if !imgs.isEmpty {
+            .sheet(isPresented: $showPhotoPicker) {
+                PhotoLibraryPicker(selectionLimit: 10) { imgs in
+                    guard !imgs.isEmpty else { return }
+                    Task {
                         await viewModel.processImages(imgs)
                     }
                 }
@@ -95,7 +86,9 @@ struct ScannerView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    PhotosPicker(selection: $photoPickerItems, maxSelectionCount: 10, matching: .images) {
+                    Button {
+                        showPhotoPicker = true
+                    } label: {
                         Label("Chọn ảnh từ Thư viện / Zalo", systemImage: "photo.on.rectangle")
                             .font(.headline)
                             .padding()
@@ -153,7 +146,9 @@ struct ScannerView: View {
 
                     // Thanh điều khiển chụp / thư viện / xong
                     HStack(spacing: 28) {
-                        PhotosPicker(selection: $photoPickerItems, maxSelectionCount: 10, matching: .images) {
+                        Button {
+                            showPhotoPicker = true
+                        } label: {
                             VStack(spacing: 4) {
                                 Image(systemName: "photo.on.rectangle.angled")
                                     .font(.title2)

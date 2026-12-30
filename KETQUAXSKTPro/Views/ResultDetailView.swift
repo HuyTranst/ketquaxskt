@@ -10,7 +10,7 @@ struct ResultDetailView: View {
     @State private var showShareSheet = false
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     area1MainResultCard
