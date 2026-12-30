@@ -126,13 +126,17 @@ final class AppViewModel: ObservableObject {
 
         for station in stationsToday {
             let res = await kqxs.fetchResult(station: station, date: today)
-            if res.status.isVerified, let r = res.result {
+            if res.status.isVerified, let r = res.result,
+               !loaded.contains(where: { $0.stationId == r.stationId && $0.drawDateString == r.drawDateString }) {
                 loaded.append(r)
             } else if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) {
                 let fallbackStations = LotterySchedule.stations(for: yesterday)
-                if let st = fallbackStations.first(where: { $0.region == station.region }) {
+                if let st = fallbackStations.first(where: { st in
+                    !loaded.contains(where: { $0.stationId == st.id })
+                }) {
                     let yRes = await kqxs.fetchResult(station: st, date: yesterday)
-                    if yRes.status.isVerified, let yr = yRes.result {
+                    if yRes.status.isVerified, let yr = yRes.result,
+                       !loaded.contains(where: { $0.stationId == yr.stationId && $0.drawDateString == yr.drawDateString }) {
                         loaded.append(yr)
                     }
                 }

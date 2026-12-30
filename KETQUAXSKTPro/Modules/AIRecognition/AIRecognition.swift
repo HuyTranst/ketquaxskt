@@ -39,27 +39,27 @@ final class AIRecognition {
         "MỆNH GIÁ", "10.000Đ", "SERI", "LOẠI VÉ"
     ]
 
+    private let visionQueue = DispatchQueue(label: "com.huytranst.ketquaxskt.vision", qos: .userInitiated)
+
     /// Chạy nhận dạng đa phương pháp trên ảnh vé số
     func recognizeTicket(from image: UIImage) async -> OCRRecognitionBundle {
         let processed = await imageProcessor.processTicketImage(image)
 
-        async let pass1 = performVisionOCR(
+        let lines1 = await performVisionOCR(
             on: processed.perspectiveCorrectedImage,
             passName: "Vision-Accurate-Original",
             usesLanguageCorrection: true
         )
-        async let pass2 = performVisionOCR(
+        let lines2 = await performVisionOCR(
             on: processed.enhancedContrastImage,
             passName: "Vision-Accurate-Contrast",
             usesLanguageCorrection: false
         )
-        async let pass3 = performVisionOCR(
+        let lines3 = await performVisionOCR(
             on: processed.binarizedHighContrastImage,
             passName: "Vision-Accurate-Binarized",
             usesLanguageCorrection: false
         )
-
-        let (lines1, lines2, lines3) = await (pass1, pass2, pass3)
 
         // Tìm vùng nghi là dãy số dự thưởng lớn nhất để phóng to & đọc chéo độc lập
         var croppedImage: UIImage?
@@ -120,12 +120,17 @@ final class AIRecognition {
             request.usesLanguageCorrection = usesLanguageCorrection
             request.customWords = lotteryCustomWords
             request.minimumTextHeight = 0.012
+            #if targetEnvironment(simulator)
+            request.usesCPUOnly = true
+            #endif
 
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            do {
-                try handler.perform([request])
-            } catch {
-                continuation.resume(returning: [])
+            self.visionQueue.async {
+                let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+                do {
+                    try handler.perform([request])
+                } catch {
+                    continuation.resume(returning: [])
+                }
             }
         }
     }

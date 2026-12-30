@@ -131,12 +131,17 @@ final class ImageProcessor {
             request.maximumAspectRatio = 1.0
             request.minimumSize = 0.2
             request.minimumConfidence = 0.6
+            #if targetEnvironment(simulator)
+            request.usesCPUOnly = true
+            #endif
 
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            do {
-                try handler.perform([request])
-            } catch {
-                continuation.resume(returning: (image, false))
+            DispatchQueue.global(qos: .userInitiated).async {
+                let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+                do {
+                    try handler.perform([request])
+                } catch {
+                    continuation.resume(returning: (image, false))
+                }
             }
         }
     }
