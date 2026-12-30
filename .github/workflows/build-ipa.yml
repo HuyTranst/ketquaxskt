@@ -44,16 +44,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee Build/test.log
 
-      - name: Archive Release App (Unsigned for TrollStore)
+      - name: Build Release App (Unsigned for TrollStore)
         run: |
-          mkdir -p Build/archive
-          xcodebuild archive \
+          mkdir -p Build/DerivedData
+          set -o pipefail
+          xcodebuild build \
             -project KETQUAXSKTPro.xcodeproj \
             -scheme KETQUAXSKTPro \
             -configuration Release \
             -sdk iphoneos \
             -destination "generic/platform=iOS" \
-            -archivePath Build/archive/KETQUAXSKTPro.xcarchive \
+            -derivedDataPath Build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -63,17 +64,17 @@ jobs:
       - name: Package IPA into Build/KETQUAXSKTPro.ipa
         run: |
           mkdir -p Build/Payload
-          APP_PATH=$(find Build/archive -name "*.app" -type d | head -n 1)
+          APP_PATH=$(find Build/DerivedData/Build/Products -name "KETQUAXSKTPro.app" -type d | head -n 1)
           echo "Found APP_PATH=$APP_PATH"
           if [ -z "$APP_PATH" ]; then
-            echo "ERROR: .app not found inside archive"
-            find Build/archive -maxdepth 4
+            echo "ERROR: KETQUAXSKTPro.app not found"
+            find Build/DerivedData/Build/Products -maxdepth 4
             exit 1
           fi
           cp -R "$APP_PATH" Build/Payload/KETQUAXSKTPro.app
           cd Build
           zip -r -y KETQUAXSKTPro.ipa Payload
-          rm -rf Payload archive
+          rm -rf Payload DerivedData
           ls -lh KETQUAXSKTPro.ipa build.log test.log
 
       - name: Upload IPA & Logs as Workflow Artifact
