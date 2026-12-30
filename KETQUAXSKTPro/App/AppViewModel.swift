@@ -43,11 +43,11 @@ final class AppViewModel: ObservableObject {
     private let matcher = LotteryMatcher()
 
     init(
-        historyStore: TicketHistoryStore = TicketHistoryStore(),
-        notificationManager: NotificationManager = NotificationManager()
+        historyStore: TicketHistoryStore? = nil,
+        notificationManager: NotificationManager? = nil
     ) {
-        self.historyStore = historyStore
-        self.notificationManager = notificationManager
+        self.historyStore = historyStore ?? TicketHistoryStore()
+        self.notificationManager = notificationManager ?? NotificationManager()
     }
 
     /// Xử lý một hoặc nhiều ảnh vé số từ Camera hoặc Thư viện (Zalo, Messenger...)

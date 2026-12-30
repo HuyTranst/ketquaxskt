@@ -179,7 +179,7 @@ final class TicketParser {
         }
 
         // Kiểm tra chéo từng chữ số giữa các phương pháp OCR
-        var finalChars = Array(primaryBest.digits)
+        let finalChars = Array(primaryBest.digits)
         var digitConfs = Array(repeating: primaryBest.confidence, count: finalChars.count)
         var suspicious: [Int] = []
         var notes: [String] = []
