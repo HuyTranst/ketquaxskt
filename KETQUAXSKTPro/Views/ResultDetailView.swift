@@ -5,7 +5,7 @@ struct ResultDetailView: View {
     let report: TicketCheckReport
     @Environment(\.dismiss) private var dismiss
 
-    @State private var safariURL: URL?
+    @State private var safariItem: IdentifiableURL?
     @State private var shareItems: [Any] = []
     @State private var showShareSheet = false
 
@@ -39,8 +39,8 @@ struct ResultDetailView: View {
                     }
                 }
             }
-            .sheet(item: $safariURL) { url in
-                SafariWebView(url: url)
+            .sheet(item: $safariItem) { item in
+                SafariWebView(url: item.url)
             }
             .sheet(isPresented: $showShareSheet) {
                 ActivityShareSheet(items: shareItems)
@@ -177,7 +177,7 @@ struct ResultDetailView: View {
             result: report.verification.kqxsResult,
             region: report.ticket.station.region,
             buttonTitle: "[ KIỂM CHỨNG TRÊN KQXS.VN ]",
-            onVerifyTap: { safariURL = report.verification.kqxsURL }
+            onVerifyTap: { safariItem = IdentifiableURL(url: report.verification.kqxsURL) }
         )
     }
 
@@ -191,7 +191,7 @@ struct ResultDetailView: View {
             result: report.verification.minhNgocResult,
             region: report.ticket.station.region,
             buttonTitle: "[ KIỂM CHỨNG TRÊN MINH NGỌC ]",
-            onVerifyTap: { safariURL = report.verification.minhNgocURL }
+            onVerifyTap: { safariItem = IdentifiableURL(url: report.verification.minhNgocURL) }
         )
     }
 
@@ -328,6 +328,7 @@ private struct SummaryRow: View {
     }
 }
 
-extension URL: @retroactive Identifiable {
-    public var id: String { absoluteString }
+struct IdentifiableURL: Identifiable {
+    let id = UUID()
+    let url: URL
 }
