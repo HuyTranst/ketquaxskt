@@ -6,7 +6,9 @@ DerivedData/
 xcuserdata/
 *.ipa
 !Build/*.ipa
+!Build/*.apk
 !Build/build.log
+!Build/android-build.log
 !Build/.gitkeep
 *.dSYM.zip
 *.dSYM
