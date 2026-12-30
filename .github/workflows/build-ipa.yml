@@ -9,10 +9,10 @@ permissions:
   contents: write
 
 jobs:
-  build-and-test:
-    name: Test & Build Unsigned IPA
-    runs-on: macos-13
-    timeout-minutes: 25
+  build-ipa:
+    name: Build Unsigned IPA (TrollStore)
+    runs-on: macos-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -20,7 +20,7 @@ jobs:
 
       - name: Select Xcode
         run: |
-          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app /Applications/Xcode_15*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$LATEST_XCODE" ]; then
             sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
           fi
@@ -60,7 +60,6 @@ jobs:
           echo "Found APP_PATH=$APP_PATH"
           if [ -z "$APP_PATH" ]; then
             echo "ERROR: KETQUAXSKTPro.app not found"
-            find Build/DerivedData/Build/Products -maxdepth 4
             exit 1
           fi
           cp -R "$APP_PATH" Build/Payload/KETQUAXSKTPro.app
@@ -69,16 +68,51 @@ jobs:
           rm -rf Payload DerivedData
           ls -lh KETQUAXSKTPro.ipa build.log
 
-      - name: Run Unit Tests (OCR & Lottery Matcher)
-        timeout-minutes: 8
+      - name: Upload IPA & Build Log as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KETQUAXSKTPro-IPA
+          path: |
+            Build/KETQUAXSKTPro.ipa
+            Build/build.log
+
+      - name: Commit IPA & Build Log to Build/
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f Build/KETQUAXSKTPro.ipa Build/build.log
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(build): xuất KETQUAXSKTPro.ipa và build.log [skip ci]"
+            git push
+          fi
+
+  unit-tests:
+    name: Run Unit Tests (OCR & Lottery Matcher)
+    runs-on: macos-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$LATEST_XCODE" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+
+      - name: Install XcodeGen & Generate Project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Run Unit Tests on iOS Simulator
+        run: |
+          mkdir -p Build
           set -o pipefail
           SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
           echo "Using Simulator ID: $SIM_ID"
-          if [ -z "$SIM_ID" ]; then
-            echo "No iPhone simulator found"
-            exit 1
-          fi
           xcodebuild test \
             -project KETQUAXSKTPro.xcodeproj \
             -scheme KETQUAXSKTPro \
@@ -88,22 +122,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee Build/test.log
 
-      - name: Upload IPA & Logs as Workflow Artifact
+      - name: Upload Test Log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KETQUAXSKTPro-IPA
-          path: |
-            Build/KETQUAXSKTPro.ipa
-            Build/build.log
-            Build/test.log
-
-      - name: Commit Build Output to Repository
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f Build/KETQUAXSKTPro.ipa Build/build.log Build/test.log
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(build): xuất KETQUAXSKTPro.ipa và build log [skip ci]"
-            git push
-          fi
+          name: KETQUAXSKTPro-TestLog
+          path: Build/test.log
