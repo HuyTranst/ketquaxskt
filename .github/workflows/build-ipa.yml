@@ -33,10 +33,17 @@ jobs:
         run: xcodegen generate
 
       - name: Run Unit Tests (OCR & Lottery Matcher)
+        timeout-minutes: 10
         run: |
           mkdir -p Build
-          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone 16[^0-9]|iPhone 15[^0-9]" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          set -o pipefail
+          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
           echo "Using Simulator ID: $SIM_ID"
+          if [ -z "$SIM_ID" ]; then
+            echo "No iPhone simulator found, listing all devices:"
+            xcrun simctl list devices available
+            exit 1
+          fi
           xcodebuild test \
             -project KETQUAXSKTPro.xcodeproj \
             -scheme KETQUAXSKTPro \

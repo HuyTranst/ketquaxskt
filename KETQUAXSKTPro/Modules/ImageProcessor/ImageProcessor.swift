@@ -15,7 +15,7 @@ struct ProcessedTicketImage {
 
 /// Module xử lý ảnh vé số: phát hiện viền, căn chỉnh góc nghiêng, khử nhiễu, tăng tương phản và cắt vùng số
 final class ImageProcessor {
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private let ciContext = CIContext()
 
     /// Xử lý toàn diện một ảnh vé số (chụp thẳng, nghiêng, mờ, thiếu sáng)
     func processTicketImage(_ image: UIImage) async -> ProcessedTicketImage {
