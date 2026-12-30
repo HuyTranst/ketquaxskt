@@ -48,7 +48,7 @@ jobs:
         run: |
           mkdir -p Build/DerivedData
           set -o pipefail
-          xcodebuild build \
+          if ! xcodebuild build \
             -project KETQUAXSKTPro.xcodeproj \
             -scheme KETQUAXSKTPro \
             -configuration Release \
@@ -58,8 +58,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            | tee Build/build.log
+            DEVELOPMENT_TEAM="" \
+            | tee Build/build.log; then
+            echo "=== BUILD FAILED - LAST 80 LINES OF Build/build.log ==="
+            tail -n 80 Build/build.log
+            exit 1
+          fi
 
       - name: Package IPA into Build/KETQUAXSKTPro.ipa
         run: |
@@ -78,6 +82,7 @@ jobs:
           ls -lh KETQUAXSKTPro.ipa build.log test.log
 
       - name: Upload IPA & Logs as Workflow Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: KETQUAXSKTPro-IPA
