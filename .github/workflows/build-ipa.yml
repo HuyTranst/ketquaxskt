@@ -11,8 +11,8 @@ permissions:
 jobs:
   build-and-test:
     name: Test & Build Unsigned IPA
-    runs-on: macos-14
-    timeout-minutes: 30
+    runs-on: macos-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -20,7 +20,7 @@ jobs:
 
       - name: Select Xcode
         run: |
-          LATEST_XCODE=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$LATEST_XCODE" ]; then
             sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
           fi
@@ -31,25 +31,6 @@ jobs:
 
       - name: Generate Xcode Project
         run: xcodegen generate
-
-      - name: Run Unit Tests (OCR & Lottery Matcher)
-        timeout-minutes: 10
-        run: |
-          mkdir -p Build
-          set -o pipefail
-          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
-          echo "Using Simulator ID: $SIM_ID"
-          if [ -z "$SIM_ID" ]; then
-            echo "No iPhone simulator found, listing all devices:"
-            xcrun simctl list devices available
-            exit 1
-          fi
-          xcodebuild test \
-            -project KETQUAXSKTPro.xcodeproj \
-            -scheme KETQUAXSKTPro \
-            -destination "platform=iOS Simulator,id=$SIM_ID" \
-            CODE_SIGNING_ALLOWED=NO \
-            | tee Build/test.log
 
       - name: Build Release App (Unsigned for TrollStore)
         run: |
@@ -86,7 +67,26 @@ jobs:
           cd Build
           zip -r -y KETQUAXSKTPro.ipa Payload
           rm -rf Payload DerivedData
-          ls -lh KETQUAXSKTPro.ipa build.log test.log
+          ls -lh KETQUAXSKTPro.ipa build.log
+
+      - name: Run Unit Tests (OCR & Lottery Matcher)
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          echo "Using Simulator ID: $SIM_ID"
+          if [ -z "$SIM_ID" ]; then
+            echo "No iPhone simulator found"
+            exit 1
+          fi
+          xcodebuild test \
+            -project KETQUAXSKTPro.xcodeproj \
+            -scheme KETQUAXSKTPro \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -parallel-testing-enabled NO \
+            -maximum-concurrent-test-simulator-destinations 1 \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee Build/test.log
 
       - name: Upload IPA & Logs as Workflow Artifact
         if: always()
